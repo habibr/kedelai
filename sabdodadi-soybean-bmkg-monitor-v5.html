@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabdodadi Soybean Harvest & BMKG Weather Monitor</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --primary: #2e6f40;
+      --primary-dark: #1e4d2b;
+      --bmkg-blue: #0284c7;
+      --bmkg-dark: #0369a1;
+      --accent: #d97706;
+      --danger: #dc2626;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container { max-width: 1040px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: white;
+      padding: 20px 24px;
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    }
+
+    header h1 { font-size: 1.35rem; font-weight: 700; }
+    header p { font-size: 0.88rem; opacity: 0.92; margin-top: 2px; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      background: rgba(255,255,255,0.14);
+      padding: 10px 14px;
+      border-radius: 8px;
+    }
+
+    .controls label { font-size: 0.8rem; font-weight: 600; display: block; margin-bottom: 2px; }
+    .controls input, .controls select {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    button {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      align-self: flex-end;
+    }
+    button:hover { background: #e8f3ec; }
+
+    .btn-outline {
+      background: #f0f9ff;
+      color: var(--bmkg-dark);
+      border: 1px solid #bae6fd;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      align-self: auto;
+    }
+    .btn-outline:hover { background: #e0f2fe; }
+
+    .btn-detail {
+      background: #f3f4f6;
+      color: #374151;
+      border: 1px solid #d1d5db;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 6px;
+      align-self: auto;
+    }
+    .btn-detail:hover { background: #e5e7eb; }
+
+    /* Harvest Decision Card */
+    .decision-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      border: 2px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+    }
+    .decision-card.state-prep { border-color: #93c5fd; background: linear-gradient(to right, #eff6ff, #ffffff); }
+    .decision-card.state-dry { border-color: #34d399; background: linear-gradient(to right, #ecfdf5, #ffffff); }
+    .decision-card.state-harvest { border-color: #f87171; background: linear-gradient(to right, #fef2f2, #ffffff); }
+    .decision-card.state-caution { border-color: #fbbf24; background: linear-gradient(to right, #fffbeb, #ffffff); }
+
+    .decision-main { flex: 1 1 520px; }
+    .decision-eyebrow {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .decision-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .decision-desc { font-size: 0.93rem; color: #374151; }
+
+    .decision-metrics {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .metric-pill {
+      background: rgba(255,255,255,0.85);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 135px;
+    }
+    .metric-pill span { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .metric-pill strong { font-size: 1.05rem; color: var(--text); }
+
+    .alert-box {
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      font-size: 0.92rem;
+      border-left: 5px solid var(--primary);
+      background: #ecfdf5;
+    }
+    .alert-box.warn {
+      border-left-color: var(--accent);
+      background: #fffbeb;
+    }
+    .alert-box.danger {
+      border-left-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.03);
+    }
+
+    .grid .card { margin-bottom: 0; }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card h2 {
+      font-size: 0.88rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .big-num { font-size: 1.75rem; font-weight: 800; color: var(--primary-dark); }
+    .sub-text { font-size: 0.86rem; color: var(--muted); margin-top: 4px; }
+
+    .progress-wrap {
+      background: #e5e7eb;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      margin: 12px 0 8px;
+    }
+    .progress-bar {
+      background: var(--primary);
+      height: 100%;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 700;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+    }
+
+    .weather-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .weather-cell img {
+      width: 28px;
+      height: 28px;
+    }
+
+    .detail-row td {
+      background: #f8fafc;
+      padding: 12px 16px;
+    }
+    .sub-table {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 0.83rem;
+    }
+    .sub-table th {
+      background: #f1f5f9;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+    }
+    .sub-table td {
+      padding: 7px 10px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .badge-dry { background: #fef3c7; color: #92400e; }
+    .badge-mod { background: #dcfce7; color: #166534; }
+    .badge-heavy { background: #fee2e2; color: #991b1b; }
+    .badge-bmkg { background: #e0f2fe; color: #0369a1; }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .status-pill {
+      background: #ecfdf5;
+      color: var(--primary-dark);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      border: 1px solid #a7f3d0;
+    }
+
+    .footer-links {
+      margin-top: 20px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .footer-links a { color: var(--primary); text-decoration: none; font-weight: 600; }
+    .footer-links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Sabdodadi Soybean Harvest & Weather Monitor</h1>
+        <p>Dukuh, Sabdodadi, Bantul (-7.8931° S, 110.3581° E) • Kode Wilayah ADM4: <strong>34.02.08.2005</strong></p>
+      </div>
+      <div class="controls">
+        <div>
+          <label for="r2Date">50% Flowering (R2):</label>
+          <input type="date" id="r2Date" value="2026-11-04" />
+        </div>
+        <div>
+          <label for="varietyType">Variety:</label>
+          <select id="varietyType">
+            <option value="660">Early (Grobogan ~660 GDD)</option>
+            <option value="750">Medium (Anjasmoro/Dena ~750 GDD)</option>
+          </select>
+        </div>
+        <div>
+          <label for="refreshInterval">Auto-Update:</label>
+          <select id="refreshInterval">
+            <option value="6">Every 6 Hours</option>
+            <option value="12">Every 12 Hours</option>
+            <option value="0">Manual Only</option>
+          </select>
+        </div>
+        <button id="refreshBtn" onclick="refreshAllData()">Refresh Now</button>
+      </div>
+    </header>
+
+    <!-- HARVEST DECISION INDICATOR -->
+    <div id="harvestDecisionCard" class="decision-card state-prep">
+      <div class="decision-main">
+        <div class="decision-eyebrow">Harvest Timing Decision Indicator (R7 vs. R8)</div>
+        <div class="decision-title" id="decisionTitle">Evaluating Crop Stage & Rain Outlook...</div>
+        <div class="decision-desc" id="decisionDesc">Synchronizing BMKG 3-day hyperlocal rainfall with cumulative Growing Degree Days (GDD).</div>
+      </div>
+      <div class="decision-metrics">
+        <div class="metric-pill">
+          <span>Pod Stage Status</span>
+          <strong id="metricStage">--</strong>
+        </div>
+        <div class="metric-pill">
+          <span>72h BMKG Rain</span>
+          <strong id="metricBmkgRain">-- mm</strong>
+        </div>
+        <div class="metric-pill">
+          <span>Dry Window Ahead</span>
+          <strong id="metricDryWindow">-- days</strong>
+        </div>
+      </div>
+    </div>
+
+    <div id="advisoryBanner" class="alert-box">
+      Synchronizing live BMKG Sabdodadi forecast and cumulative GDD calculations...
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Cumulative GDD (Base 10°C)</h2>
+        <div class="big-num" id="gddTotal">--</div>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="gddBar"></div>
+        </div>
+        <div class="sub-text" id="gddTargetText">Target R7 Maturity: 660 GDD</div>
+      </div>
+
+      <div class="card">
+        <h2>Projected R7 Maturity Date</h2>
+        <div class="big-num" id="r7DateText">--</div>
+        <div class="sub-text" id="daysRemainingText">Calculating thermal timeline...</div>
+      </div>
+
+      <div class="card">
+        <h2>14-Day Plot Rainfall (Open-Meteo)</h2>
+        <div class="big-num" id="rain14Total">-- mm</div>
+        <div class="sub-text" id="rainDaysCount">-- rainy days expected</div>
+      </div>
+    </div>
+
+    <!-- BMKG OFFICIAL 3-DAY DAILY SUMMARY + 3-HOURLY EXPANDABLE SECTION -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 style="color:var(--bmkg-dark); margin-bottom:2px;">BMKG 3-Day Daily Forecast — Sabdodadi, Bantul</h2>
+          <span style="font-size:0.8rem; color:var(--muted);">Sumber Data: <strong>BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</strong> • Relay: <code>js.al-habib.info</code></span>
+        </div>
+        <div class="status-bar">
+          <span class="badge badge-bmkg" id="bmkgStatus">Connecting to BMKG...</span>
+          <button class="btn-outline" id="toggleAllBmkgBtn" onclick="toggleAllBmkgDetails()">Expand All 3-Hourly</button>
+          <button class="btn-outline" onclick="document.getElementById('bmkgFileInput').click()">Load JSON</button>
+          <input type="file" id="bmkgFileInput" accept=".json" style="display:none;" onchange="handleManualBMKGFile(event)" />
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date (WIB)</th>
+              <th>Dominant Weather</th>
+              <th>Min / Max Temp</th>
+              <th>Total Rain (tp)</th>
+              <th>Humidity Range</th>
+              <th>Max Wind / Cloud</th>
+              <th>3-Hourly Breakdown</th>
+            </tr>
+          </thead>
+          <tbody id="bmkgDailyTableBody">
+            <tr><td colspan="7">Fetching BMKG forecast for Kelurahan Sabdodadi (34.02.08.2005)...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OPEN-METEO 14-DAY GDD & RAINFALL TABLE -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 style="margin-bottom:2px;">14-Day Plot Thermal & Rainfall Projection (Dukuh, Sabdodadi)</h2>
+          <span style="font-size:0.8rem; color:var(--muted);">Used for continuous historical + 14-day GDD tracking toward R7 physiological maturity</span>
+        </div>
+        <div class="status-bar">
+          <span id="lastUpdated"></span>
+          <span class="status-pill" id="nextUpdateTimer">Next auto-update: --</span>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Min / Max Temp</th>
+              <th>Daily GDD</th>
+              <th>Cumul. GDD</th>
+              <th>Rainfall</th>
+              <th>Rain Prob.</th>
+              <th>Field Condition</th>
+            </tr>
+          </thead>
+          <tbody id="forecastTableBody">
+            <tr><td colspan="7">Fetching 14-day model data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="footer-links">
+      <span>Sumber Data Prakiraan 3-Harian: <strong>BMKG (Badan Meteorologi, Klimatologi, dan Geofisika)</strong> via <code>js.al-habib.info/bmkg_proxy.php</code></span>
+      <div>
+        Portal Resmi: 
+        <a href="https://www.bmkg.go.id/cuaca/prakiraan-cuaca/34.02.08.2005" target="_blank" rel="noopener">BMKG Sabdodadi</a> • 
+        <a href="https://data.bmkg.go.id/prakiraan-cuaca/" target="_blank" rel="noopener">Data Terbuka BMKG</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LAT = -7.8931199;
+    const LON = 110.3581019;
+    const ADM4_CODE = "34.02.08.2005";
+    const BMKG_PROXY_URL = "https://js.al-habib.info/bmkg_proxy.php";
+
+    let nextFetchTimestamp = null;
+    let countdownTicker = null;
+    let allBmkgExpanded = false;
+
+    // Shared state for the Harvest Decision Indicator
+    const state = {
+      gddUpToToday: 0,
+      targetGDD: 660,
+      projectedR7Date: null,
+      daysToR7: null,
+      bmkg72hRain: null,
+      bmkgHeavyFlag: false,
+      bmkgMaxHumidity: null,
+      openMeteoNext5DaysRain: 0,
+      consecutiveDryDaysFromToday: 0,
+      heavyRainDates: []
+    };
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const savedDate = localStorage.getItem("sabdodadi_r2_date");
+      const savedVariety = localStorage.getItem("sabdodadi_variety_gdd");
+      const savedInterval = localStorage.getItem("sabdodadi_refresh_hours");
+
+      if (savedDate) document.getElementById("r2Date").value = savedDate;
+      if (savedVariety) document.getElementById("varietyType").value = savedVariety;
+      if (savedInterval !== null) document.getElementById("refreshInterval").value = savedInterval;
+
+      document.getElementById("r2Date").addEventListener("change", saveAndReload);
+      document.getElementById("varietyType").addEventListener("change", saveAndReload);
+      document.getElementById("refreshInterval").addEventListener("change", () => {
+        localStorage.setItem("sabdodadi_refresh_hours", document.getElementById("refreshInterval").value);
+        scheduleNextRefresh();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && nextFetchTimestamp && Date.now() >= nextFetchTimestamp) {
+          refreshAllData();
+        }
+      });
+
+      refreshAllData();
+    });
+
+    function saveAndReload() {
+      localStorage.setItem("sabdodadi_r2_date", document.getElementById("r2Date").value);
+      localStorage.setItem("sabdodadi_variety_gdd", document.getElementById("varietyType").value);
+      refreshAllData();
+    }
+
+    function scheduleNextRefresh() {
+      if (countdownTicker) clearInterval(countdownTicker);
+
+      const hours = parseInt(document.getElementById("refreshInterval").value, 10);
+      const timerBadge = document.getElementById("nextUpdateTimer");
+
+      if (!hours || hours <= 0) {
+        nextFetchTimestamp = null;
+        timerBadge.textContent = "Auto-update: Off (Manual)";
+        return;
+      }
+
+      nextFetchTimestamp = Date.now() + hours * 60 * 60 * 1000;
+
+      const updateCountdown = () => {
+        const remainingMs = nextFetchTimestamp - Date.now();
+        if (remainingMs <= 0) {
+          clearInterval(countdownTicker);
+          refreshAllData();
+          return;
+        }
+        const hrs = Math.floor(remainingMs / (1000 * 60 * 60));
+        const mins = Math.floor((remainingMs % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((remainingMs % (1000 * 60)) / 1000);
+        timerBadge.textContent = `Next update in ${hrs}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+      };
+
+      updateCountdown();
+      countdownTicker = setInterval(updateCountdown, 1000);
+    }
+
+    async function refreshAllData() {
+      const btn = document.getElementById("refreshBtn");
+      btn.textContent = "Updating...";
+      btn.disabled = true;
+
+      await Promise.all([loadOpenMeteoData(), fetchBMKGData()]);
+      updateHarvestDecisionIndicator();
+
+      btn.textContent = "Refresh Now";
+      btn.disabled = false;
+      scheduleNextRefresh();
+    }
+
+    // ==========================================
+    // 1. BMKG DAILY ROLLUP + 3-HOURLY DETAILS
+    // ==========================================
+    async function fetchBMKGData() {
+      const statusEl = document.getElementById("bmkgStatus");
+      const tbody = document.getElementById("bmkgDailyTableBody");
+      statusEl.textContent = "Fetching via js.al-habib.info...";
+
+      try {
+        const res = await fetch(BMKG_PROXY_URL, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.error) throw new Error(json.error);
+
+        renderBMKGDailyTable(json, "Live via js.al-habib.info");
+      } catch (err) {
+        statusEl.textContent = "BMKG Relay Unreachable";
+        tbody.innerHTML = `<tr><td colspan="7" style="color:#991b1b;">
+          Could not fetch from <code>${BMKG_PROXY_URL}</code> (${err.message}). Check your internet connection or use <strong>Load JSON</strong>.
+        </td></tr>`;
+      }
+    }
+
+    function handleManualBMKGFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const json = JSON.parse(e.target.result);
+          renderBMKGDailyTable(json, "Loaded from Local JSON File");
+          updateHarvestDecisionIndicator();
+        } catch (err) {
+          alert("Invalid JSON file: " + err.message);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function getWeatherSeverity(weatherCode, desc) {
+      const d = (desc || "").toLowerCase();
+      if (d.includes("petir") || d.includes("lebat") || weatherCode >= 95 || weatherCode === 65) return 4;
+      if (d.includes("sedang") || weatherCode === 63) return 3;
+      if (d.includes("ringan") || d.includes("hujan") || weatherCode >= 60) return 2;
+      if (d.includes("berawan") || weatherCode >= 2) return 1;
+      return 0;
+    }
+
+    function renderBMKGDailyTable(json, sourceLabel) {
+      const statusEl = document.getElementById("bmkgStatus");
+      const tbody = document.getElementById("bmkgDailyTableBody");
+
+      const rootData = Array.isArray(json.data) ? json.data[0] : json.data;
+      if (!rootData || !rootData.cuaca) {
+        statusEl.textContent = "Unexpected BMKG Format";
+        return;
+      }
+
+      const lokasi = rootData.lokasi || {};
+      const flatSlots = rootData.cuaca.flat();
+
+      // Group 3-hourly slots by local WIB calendar date (YYYY-MM-DD)
+      const groupedByDate = {};
+      let total72hRain = 0;
+      let heavyFlag = false;
+      let maxHuOverall = 0;
+
+      flatSlots.forEach(slot => {
+        const localDt = slot.local_datetime || slot.datetime || "";
+        const dateKey = localDt.split(" ")[0] || localDt.split("T")[0];
+        if (!dateKey) return;
+
+        if (!groupedByDate[dateKey]) {
+          groupedByDate[dateKey] = [];
+        }
+        groupedByDate[dateKey].push(slot);
+
+        const tp = parseFloat(slot.tp || 0);
+        const hu = parseFloat(slot.hu || 0);
+        total72hRain += tp;
+        if (hu > maxHuOverall) maxHuOverall = hu;
+        if (tp >= 5 || (slot.weather_desc || "").toLowerCase().includes("sedang") || (slot.weather_desc || "").toLowerCase().includes("lebat")) {
+          heavyFlag = true;
+        }
+      });
+
+      state.bmkg72hRain = total72hRain;
+      state.bmkgHeavyFlag = heavyFlag;
+      state.bmkgMaxHumidity = maxHuOverall;
+
+      tbody.innerHTML = "";
+      allBmkgExpanded = false;
+      document.getElementById("toggleAllBmkgBtn").textContent = "Expand All 3-Hourly";
+
+      const dateKeys = Object.keys(groupedByDate).sort();
+
+      dateKeys.forEach((dateKey, idx) => {
+        const slots = groupedByDate[dateKey];
+        let minT = Infinity;
+        let maxT = -Infinity;
+        let sumTp = 0;
+        let minHu = Infinity;
+        let maxHu = -Infinity;
+        let maxWs = 0;
+        let sumTcc = 0;
+        let dominantSlot = slots[0];
+        let maxSeverity = -1;
+
+        slots.forEach(s => {
+          const t = parseFloat(s.t);
+          const tp = parseFloat(s.tp || 0);
+          const hu = parseFloat(s.hu);
+          const ws = parseFloat(s.ws || 0);
+          const tcc = parseFloat(s.tcc || 0);
+
+          if (!isNaN(t)) {
+            if (t < minT) minT = t;
+            if (t > maxT) maxT = t;
+          }
+          sumTp += tp;
+          if (!isNaN(hu)) {
+            if (hu < minHu) minHu = hu;
+            if (hu > maxHu) maxHu = hu;
+          }
+          if (ws > maxWs) maxWs = ws;
+          sumTcc += tcc;
+
+          const sev = getWeatherSeverity(s.weather, s.weather_desc);
+          if (sev > maxSeverity) {
+            maxSeverity = sev;
+            dominantSlot = s;
+          }
+        });
+
+        const avgTcc = Math.round(sumTcc / slots.length);
+        let rainBadge = `<span class="badge badge-dry">${sumTp.toFixed(1)} mm</span>`;
+        if (sumTp >= 20) rainBadge = `<span class="badge badge-heavy">${sumTp.toFixed(1)} mm (Heavy)</span>`;
+        else if (sumTp >= 5) rainBadge = `<span class="badge badge-mod">${sumTp.toFixed(1)} mm (Mod.)</span>`;
+
+        const iconHtml = dominantSlot.image
+          ? `<img src="${dominantSlot.image}" alt="${dominantSlot.weather_desc}" />`
+          : "";
+
+        let subRowsHtml = "";
+        slots.forEach(s => {
+          const timeStr = (s.local_datetime || "").split(" ")[1]?.slice(0, 5) || s.local_datetime;
+          const sTp = parseFloat(s.tp || 0);
+          const sIcon = s.image ? `<img src="${s.image}" style="width:22px;height:22px;vertical-align:middle;margin-right:6px;" />` : "";
+          subRowsHtml += `
+            <tr>
+              <td><strong>${timeStr} WIB</strong></td>
+              <td>${sIcon}${s.weather_desc || "--"} <em>(${s.weather_desc_en || ""})</em></td>
+              <td>${s.t}°C</td>
+              <td>${sTp.toFixed(1)} mm</td>
+              <td>${s.hu}%</td>
+              <td>${s.ws} km/h (${s.wd || "-"})</td>
+              <td>${s.tcc}%</td>
+            </tr>
+          `;
+        });
+
+        const detailRowId = `bmkg-detail-${idx}`;
+        const btnId = `bmkg-btn-${idx}`;
+
+        tbody.innerHTML += `
+          <tr>
+            <td><strong>${formatDateID(dateKey)}</strong><br><span style="font-size:0.75rem;color:var(--muted);">${slots.length} intervals</span></td>
+            <td>
+              <div class="weather-cell">
+                ${iconHtml}
+                <div>
+                  <strong>${dominantSlot.weather_desc || "--"}</strong><br>
+                  <span style="font-size:0.78rem;color:var(--muted);">${dominantSlot.weather_desc_en || ""}</span>
+                </div>
+              </div>
+            </td>
+            <td>${minT === Infinity ? "--" : minT + "°C"} / <strong>${maxT === -Infinity ? "--" : maxT + "°C"}</strong></td>
+            <td>${rainBadge}</td>
+            <td>${minHu === Infinity ? "--" : minHu + "%"} – ${maxHu === -Infinity ? "--" : maxHu + "%"}</td>
+            <td>${maxWs.toFixed(1)} km/h • ${avgTcc}% cloud</td>
+            <td>
+              <button class="btn-detail" id="${btnId}" onclick="toggleBmkgRow('${detailRowId}', '${btnId}')">3-Hourly Details ▼</button>
+            </td>
+          </tr>
+          <tr id="${detailRowId}" class="detail-row" style="display:none;">
+            <td colspan="7">
+              <table class="sub-table">
+                <thead>
+                  <tr>
+                    <th>Time (WIB)</th>
+                    <th>Condition</th>
+                    <th>Temp</th>
+                    <th>3h Rain (tp)</th>
+                    <th>Humidity</th>
+                    <th>Wind</th>
+                    <th>Cloud Cover</th>
+                  </tr>
+                </thead>
+                <tbody>${subRowsHtml}</tbody>
+              </table>
+            </td>
+          </tr>
+        `;
+      });
+
+      const desaName = lokasi.desa || "Sabdodadi";
+      statusEl.textContent = `${desaName} • ${sourceLabel}`;
+    }
+
+    function toggleBmkgRow(rowId, btnId) {
+      const row = document.getElementById(rowId);
+      const btn = document.getElementById(btnId);
+      if (!row) return;
+      const isHidden = row.style.display === "none";
+      row.style.display = isHidden ? "table-row" : "none";
+      if (btn) btn.textContent = isHidden ? "Hide 3-Hourly ▲" : "3-Hourly Details ▼";
+    }
+
+    function toggleAllBmkgDetails() {
+      allBmkgExpanded = !allBmkgExpanded;
+      const detailRows = document.querySelectorAll(".detail-row");
+      const detailBtns = document.querySelectorAll(".btn-detail");
+      detailRows.forEach(r => r.style.display = allBmkgExpanded ? "table-row" : "none");
+      detailBtns.forEach(b => b.textContent = allBmkgExpanded ? "Hide 3-Hourly ▲" : "3-Hourly Details ▼");
+      document.getElementById("toggleAllBmkgBtn").textContent = allBmkgExpanded ? "Collapse All 3-Hourly" : "Expand All 3-Hourly";
+    }
+
+    // ==========================================
+    // 2. OPEN-METEO 14-DAY GDD & RAINFALL
+    // ==========================================
+    function calcDailyGDD(tMin, tMax) {
+      const adjMax = Math.min(Math.max(tMax, 10), 30);
+      const adjMin = Math.min(Math.max(tMin, 10), 30);
+      return Math.max(0, ((adjMax + adjMin) / 2) - 10);
+    }
+
+    function formatDateID(isoStr) {
+      const d = new Date(isoStr + "T00:00:00");
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    async function loadOpenMeteoData() {
+      const r2DateStr = document.getElementById("r2Date").value;
+      const targetGDD = parseFloat(document.getElementById("varietyType").value);
+      state.targetGDD = targetGDD;
+      document.getElementById("gddTargetText").textContent = `Target R7 Maturity: ${targetGDD} GDD`;
+
+      const today = new Date();
+      const todayStr = today.toISOString().split("T")[0];
+
+      const r2Obj = new Date(r2DateStr + "T00:00:00");
+      const diffDays = Math.max(0, Math.min(60, Math.ceil((today - r2Obj) / (1000 * 60 * 60 * 24))));
+
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=Asia%2FJakarta&past_days=${diffDays}&forecast_days=14`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Open-Meteo API unavailable");
+        const data = await res.json();
+        processAndRenderOpenMeteo(data.daily, r2DateStr, todayStr, targetGDD);
+      } catch (err) {
+        document.getElementById("advisoryBanner").className = "alert-box danger";
+        document.getElementById("advisoryBanner").innerHTML =
+          `<strong>Connection Error:</strong> Could not fetch 14-day model (${err.message}).`;
+      }
+    }
+
+    function processAndRenderOpenMeteo(daily, r2DateStr, todayStr, targetGDD) {
+      let cumulGDD = 0;
+      let gddUpToToday = 0;
+      let projectedR7Date = null;
+      let rain14Total = 0;
+      let rainyDaysCount = 0;
+      let heavyRainAlerts = [];
+      let dryStreak = 0;
+      let maxDryStreak = 0;
+      let initialDryDays = 0;
+      let initialDryBroken = false;
+      let next5DaysRain = 0;
+      let forecastIdx = 0;
+
+      const tbody = document.getElementById("forecastTableBody");
+      tbody.innerHTML = "";
+
+      for (let i = 0; i < daily.time.length; i++) {
+        const dateStr = daily.time[i];
+        if (dateStr < r2DateStr) continue;
+
+        const tMin = daily.temperature_2m_min[i];
+        const tMax = daily.temperature_2m_max[i];
+        const rain = daily.precipitation_sum[i] || 0;
+        const prob = daily.precipitation_probability_max[i] ?? "--";
+        const gdd = calcDailyGDD(tMin, tMax);
+
+        cumulGDD += gdd;
+
+        if (!projectedR7Date && cumulGDD >= targetGDD) {
+          projectedR7Date = dateStr;
+        }
+
+        if (dateStr <= todayStr) {
+          gddUpToToday = cumulGDD;
+        }
+
+        if (dateStr >= todayStr) {
+          rain14Total += rain;
+          if (forecastIdx < 5) next5DaysRain += rain;
+
+          if (rain >= 2.0) {
+            initialDryBroken = true;
+          } else if (!initialDryBroken) {
+            initialDryDays++;
+          }
+
+          if (rain >= 1.0) {
+            rainyDaysCount++;
+            dryStreak = 0;
+          } else {
+            dryStreak++;
+            if (dryStreak > maxDryStreak) maxDryStreak = dryStreak;
+          }
+
+          let badge = `<span class="badge badge-dry">Dry / Light</span>`;
+          if (rain >= 20) {
+            badge = `<span class="badge badge-heavy">Heavy Rain Risk</span>`;
+            heavyRainAlerts.push(`${formatDateID(dateStr)} (${rain.toFixed(1)} mm)`);
+          } else if (rain >= 5) {
+            badge = `<span class="badge badge-mod">Moderate Rain</span>`;
+          }
+
+          const isR7Row = projectedR7Date === dateStr ? 'style="background:#ecfdf5; font-weight:600;"' : "";
+          const r7Tag = projectedR7Date === dateStr ? " 🌱 Est. R7" : "";
+
+          tbody.innerHTML += `
+            <tr ${isR7Row}>
+              <td>${formatDateID(dateStr)}${r7Tag}</td>
+              <td>${tMin.toFixed(1)}°C / ${tMax.toFixed(1)}°C</td>
+              <td>+${gdd.toFixed(1)}</td>
+              <td><strong>${Math.round(cumulGDD)}</strong></td>
+              <td>${rain.toFixed(1)} mm</td>
+              <td>${prob}%</td>
+              <td>${badge}</td>
+            </tr>
+          `;
+          forecastIdx++;
+        }
+      }
+
+      if (!projectedR7Date) {
+        const remainingGDD = targetGDD - cumulGDD;
+        const estExtraDays = Math.ceil(remainingGDD / 16.5);
+        const lastForecastDate = new Date(daily.time[daily.time.length - 1] + "T00:00:00");
+        lastForecastDate.setDate(lastForecastDate.getDate() + estExtraDays);
+        projectedR7Date = lastForecastDate.toISOString().split("T")[0];
+      }
+
+      const r7Obj = new Date(projectedR7Date + "T00:00:00");
+      const todayObj = new Date(todayStr + "T00:00:00");
+      const daysLeft = Math.round((r7Obj - todayObj) / (1000 * 60 * 60 * 24));
+
+      // Save to shared state
+      state.gddUpToToday = gddUpToToday;
+      state.projectedR7Date = projectedR7Date;
+      state.daysToR7 = daysLeft;
+      state.openMeteoNext5DaysRain = next5DaysRain;
+      state.consecutiveDryDaysFromToday = initialDryDays;
+      state.heavyRainDates = heavyRainAlerts;
+
+      document.getElementById("gddTotal").textContent = `${Math.round(gddUpToToday)} GDD`;
+      const pct = Math.min(100, Math.round((gddUpToToday / targetGDD) * 100));
+      document.getElementById("gddBar").style.width = `${pct}%`;
+
+      document.getElementById("r7DateText").textContent = formatDateID(projectedR7Date);
+      document.getElementById("daysRemainingText").textContent =
+        daysLeft > 0 ? `~${daysLeft} days remaining to R7 (R8 dry-down ~5–7 days later)` : "Pods at or past R7 physiological maturity!";
+
+      document.getElementById("rain14Total").textContent = `${rain14Total.toFixed(1)} mm`;
+      document.getElementById("rainDaysCount").textContent = `${rainyDaysCount} rainy days in next 14 days`;
+
+      const banner = document.getElementById("advisoryBanner");
+      if (heavyRainAlerts.length > 0) {
+        banner.className = "alert-box warn";
+        banner.innerHTML = `<strong>Sabdodadi 14-Day Weather Alert:</strong> Heavy rain (&ge;20 mm/day) projected on <strong>${heavyRainAlerts.join(", ")}</strong>. Check the Harvest Decision Indicator above before leaving mature pods in the field.`;
+      } else if (maxDryStreak >= 4) {
+        banner.className = "alert-box warn";
+        banner.innerHTML = `<strong>El Niño Dry Window Notice:</strong> A ${maxDryStreak}-day dry stretch is forecast. Ideal for natural field drying if pods have reached R7; if still in R5/R6 seed-fill, monitor soil moisture.`;
+      } else {
+        banner.className = "alert-box";
+        banner.innerHTML = `<strong>Conditions Balanced:</strong> Moderate temperatures and light-to-moderate showers expected over the next 14 days in Dukuh, Sabdodadi.`;
+      }
+
+      document.getElementById("lastUpdated").textContent =
+        "Updated: " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + " WIB";
+    }
+
+    // ==========================================
+    // 3. HARVEST DECISION INDICATOR (R7 vs R8)
+    // ==========================================
+    function updateHarvestDecisionIndicator() {
+      const card = document.getElementById("harvestDecisionCard");
+      const titleEl = document.getElementById("decisionTitle");
+      const descEl = document.getElementById("decisionDesc");
+      const stageMetric = document.getElementById("metricStage");
+      const bmkgRainMetric = document.getElementById("metricBmkgRain");
+      const dryWindowMetric = document.getElementById("metricDryWindow");
+
+      const pctGdd = Math.round((state.gddUpToToday / state.targetGDD) * 100);
+      const bmkgRain = state.bmkg72hRain !== null ? state.bmkg72hRain : state.openMeteoNext5DaysRain;
+      const isAtOrNearR7 = state.gddUpToToday >= state.targetGDD * 0.94 || (state.daysToR7 !== null && state.daysToR7 <= 2);
+      const isSeedFill = state.gddUpToToday < state.targetGDD * 0.94;
+
+      bmkgRainMetric.textContent = state.bmkg72hRain !== null ? `${state.bmkg72hRain.toFixed(1)} mm` : `${state.openMeteoNext5DaysRain.toFixed(1)} mm (5d)`;
+      dryWindowMetric.textContent = `${state.consecutiveDryDaysFromToday} day${state.consecutiveDryDaysFromToday === 1 ? "" : "s"}`;
+
+      if (isSeedFill) {
+        // Still filling pods (R5 - R6)
+        card.className = "decision-card state-prep";
+        stageMetric.textContent = `R5–R6 (${pctGdd}% GDD)`;
+        titleEl.innerHTML = `⏳ Hold — Pods Still Filling (${state.daysToR7} Days to R7)`;
+        if (state.consecutiveDryDaysFromToday >= 4 && bmkgRain < 5) {
+          descEl.textContent = `Do not harvest yet—seeds are still accumulating dry matter until ${formatDateID(state.projectedR7Date)}. Note: Only ${bmkgRain.toFixed(1)} mm rain expected over the next 72h; consider light irrigation if soil dries out during R6.`;
+        } else {
+          descEl.textContent = `Do not harvest yet—seeds are actively filling until R7 (~${formatDateID(state.projectedR7Date)}). Current moisture (${bmkgRain.toFixed(1)} mm in next 72h) supports final seed weight.`;
+        }
+      } else {
+        // At or past Physiological Maturity (R7+)
+        stageMetric.textContent = pctGdd >= 100 ? `R7+ Mature (${pctGdd}%)` : `Approaching R7 (${pctGdd}%)`;
+
+        const wetRisk = state.bmkgHeavyFlag || bmkgRain >= 12 || state.consecutiveDryDaysFromToday < 3;
+        const idealDry = !state.bmkgHeavyFlag && bmkgRain < 5 && state.consecutiveDryDaysFromToday >= 4;
+
+        if (wetRisk) {
+          card.className = "decision-card state-harvest";
+          titleEl.innerHTML = `🚨 HARVEST EARLY AT R7 — Rain Threatens Pod Quality`;
+          descEl.textContent = `Pods have reached physiological maturity (maximum seed weight achieved). BMKG/model forecasts ${bmkgRain.toFixed(1)} mm of rain within 72 hours. Cut plants now once 1+ main-stem pod turns brown and dry bundles under cover to prevent mold, sprouting, and shattering.`;
+        } else if (idealDry) {
+          card.className = "decision-card state-dry";
+          titleEl.innerHTML = `☀️ HOLD FOR FIELD DRY-DOWN (R8) — Clear Weather Window`;
+          descEl.textContent = `Pods are at R7 maturity and a ${state.consecutiveDryDaysFromToday}-day dry stretch (${bmkgRain.toFixed(1)} mm rain in 72h) is forecast. Leave plants standing to dry naturally toward R8 (~13–15% moisture) over the next 5–7 days to save post-harvest drying labor.`;
+        } else {
+          card.className = "decision-card state-caution";
+          titleEl.innerHTML = `⚠️ SCOUT DAILY & PREPARE TO CUT — Mixed Showers Ahead`;
+          descEl.textContent = `Pods are at R7 maturity with light/intermittent showers (${bmkgRain.toFixed(1)} mm in 72h) forecast. Allow 2–3 sunny mornings for partial dry-down, but cut immediately before any afternoon thunderstorm to avoid wet-dry pod shattering.`;
+        }
+      }
+    }
+  </script>
+</body>
+</html>

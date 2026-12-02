@@ -327,6 +327,7 @@
       <div>
         <h1>Sabdodadi Soybean Harvest & Weather Monitor</h1>
         <p>Dukuh, Sabdodadi, Bantul (-7.8931° S, 110.3581° E) • Kode Wilayah ADM4: <strong>34.02.08.2005</strong></p>
+        <p>Estimating Growing Stages using Growing Degree Days (GDD)</p>
       </div>
       <div class="controls">
         <div>
@@ -807,10 +808,11 @@
     // ==========================================
     // 2. OPEN-METEO 14-DAY GDD & RAINFALL
     // ==========================================
+    // Adjusted to max = 32 deg C, min = 12 deg C for tropical soybeans
     function calcDailyGDD(tMin, tMax) {
-      const adjMax = Math.min(Math.max(tMax, 10), 30);
-      const adjMin = Math.min(Math.max(tMin, 10), 30);
-      return Math.max(0, ((adjMax + adjMin) / 2) - 10);
+      const adjMax = Math.min(Math.max(tMax, 12), 32);
+      const adjMin = Math.min(Math.max(tMin, 12), 32);
+      return Math.max(0, ((adjMax + adjMin) / 2) - 12);
     }
 
     function formatDateID(isoStr) {
